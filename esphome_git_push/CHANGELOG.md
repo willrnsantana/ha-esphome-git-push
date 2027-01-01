@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+- **Other git hosts with `auth: ssh`**: GitLab, Forgejo, Gitea and any other
+  server with SSH access. Set `repository` to the SSH clone URL. GitHub stays the
+  default and existing configurations keep working.
+- New option `ssh_host_key` for self-hosted servers. The keys of github.com,
+  gitlab.com and codeberg.org are built in. An unknown host is never trusted on
+  first use: without its key the app stops and says so.
+- A `repository` and `auth` that cannot work together are reported on start.
+
 ## 1.1.1
 
 - The approval notice links to the GitHub App install page (new placeholder

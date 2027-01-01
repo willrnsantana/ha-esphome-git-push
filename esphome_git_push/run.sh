@@ -1,6 +1,7 @@
 #!/usr/bin/with-contenv bashio
 # ESPHome Git Push: pushes the git history of /config/esphome (kept by the
-# ESPHome Device Builder, one commit per save) to a private GitHub repository.
+# ESPHome Device Builder, one commit per save) to a private git repository
+# (GitHub by default; GitLab, Forgejo, Gitea and others over SSH).
 # - Every new Device Builder commit is pushed right away (inotify on .git/logs).
 # - Every N minutes, changes made outside the Builder are committed and pushed.
 # - secrets.yaml is pushed only as secrets.yaml.gpg (AES256, password in options).
@@ -43,17 +44,41 @@ else
     INSTALL_URL="the install page of your GitHub App"
 fi
 
-# Accept owner/repo, https://github.com/owner/repo(.git) or git@github.com:owner/repo(.git).
+SSH_HOST_KEY="$(bashio::config 'ssh_host_key')"
+if [ "${SSH_HOST_KEY}" = "null" ]; then SSH_HOST_KEY=""; fi
+
+# GitHub: owner/repo, https://github.com/owner/repo(.git) or git@github.com:owner/repo(.git).
+# Other hosts: the SSH clone URL, git@host:path(.git) or ssh://git@host[:port]/path(.git).
+SSH_USER=git
+SSH_HOST=github.com
+SSH_PORT=22
+CONFIG_ERROR=""
 SLUG="${REPO_OPT}"
 SLUG="${SLUG#https://github.com/}"
-SLUG="${SLUG#git@github.com:}"
-SLUG="${SLUG%.git}"
+if [[ "${SLUG}" =~ ^ssh://(([^@/]+)@)?([^@:/]+)(:([0-9]+))?/(.+)$ ]]; then
+    SSH_USER="${BASH_REMATCH[2]:-git}"
+    SSH_HOST="${BASH_REMATCH[3]}"
+    SSH_PORT="${BASH_REMATCH[5]:-22}"
+    SLUG="${BASH_REMATCH[6]}"
+elif [[ "${SLUG}" == *://* ]]; then
+    CONFIG_ERROR="For a host other than GitHub, set 'repository' to the SSH clone URL, e.g. git@gitlab.com:USER/REPOSITORY.git"
+elif [[ "${SLUG}" =~ ^([^@/]+)@([^@:/]+):(.+)$ ]]; then
+    SSH_USER="${BASH_REMATCH[1]}"
+    SSH_HOST="${BASH_REMATCH[2]}"
+    SLUG="${BASH_REMATCH[3]}"
+fi
+SSH_HOST="${SSH_HOST,,}"
 SLUG="${SLUG%/}"
+SLUG="${SLUG%.git}"
 REPO="${SLUG}"
+if [ "${SSH_HOST}" != "github.com" ]; then REPO="${SSH_HOST}/${SLUG}"; fi
 if [ "${AUTH}" = "ssh" ]; then
-    REMOTE="git@github.com:${SLUG}.git"
+    REMOTE="ssh://${SSH_USER}@${SSH_HOST}:${SSH_PORT}/${SLUG}.git"
 else
     REMOTE="https://github.com/${SLUG}.git"
+    if [ -z "${CONFIG_ERROR}" ] && [ "${SSH_HOST}" != "github.com" ]; then
+        CONFIG_ERROR="github_app only works with GitHub: set 'auth' to ssh to push to ${SSH_HOST}"
+    fi
 fi
 
 git_esp() {
@@ -126,6 +151,14 @@ report_failure() {
     if [ -f "${FAILING_FLAG}" ]; then return 0; fi
     touch "${FAILING_FLAG}"
     if bashio::config.true 'notify_on_failure'; then notify_devices "${title}" "${message}"; fi
+}
+
+# A setting that cannot work: say so and stop, nothing would be pushed.
+config_failure() {
+    bashio::log.fatal "$1"
+    persistent_notification "${NOTIF_ID}" "ESPHome Git Push: check the configuration" "$1"
+    touch "${FAILING_FLAG}"
+    exit 1
 }
 
 clear_failure() {
@@ -257,18 +290,39 @@ git_remote() {
 
 # ---------- SSH (alternative) ----------
 
+# Published host keys of the public services, pinned. Any other host needs ssh_host_key.
+builtin_host_key() {
+    case "$1" in
+        # https://api.github.com/meta
+        github.com) echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" ;;
+        # https://docs.gitlab.com/user/gitlab_com/#ssh-known_hosts-entries
+        gitlab.com) echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf" ;;
+        # https://docs.codeberg.org/security/ssh-fingerprint/
+        codeberg.org) echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVIC02vnjFyL+I4RHfvIGNtOgJMe769VTF1VR4EB3ZB" ;;
+    esac
+}
+
 setup_ssh() {
+    local host_key known_name="${SSH_HOST}"
     mkdir -p "${SSH_DIR}"
     chmod 700 "${SSH_DIR}"
     if [ ! -f "${KEY}" ]; then
         bashio::log.info "Generating the app SSH key (one time only)."
         ssh-keygen -q -t ed25519 -N "" -C "esphome-git-push@homeassistant" -f "${KEY}"
     fi
-    # GitHub's published host key (https://api.github.com/meta), pinned.
-    echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "${KNOWN}"
     export GIT_SSH_COMMAND="ssh -i ${KEY} -o IdentitiesOnly=yes -o UserKnownHostsFile=${KNOWN} -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=2"
     bashio::log.info "App public key (add it as a Deploy key with write access to the repository):"
     bashio::log.info "$(cat "${KEY}.pub")"
+    # The host is always verified: key from the options (bare, or a whole
+    # known_hosts / ssh-keyscan line) or built in. Never trusted on first use.
+    host_key="${SSH_HOST_KEY:-$(builtin_host_key "${SSH_HOST}")}"
+    if [[ "${host_key}" =~ (ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp[0-9]+)[[:space:]]+([A-Za-z0-9+/=]+) ]]; then
+        host_key="${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+    else
+        config_failure "Set 'ssh_host_key' to the public host key of ${SSH_HOST}. To read it: ssh-keyscan -p ${SSH_PORT} -t ed25519 ${SSH_HOST}"
+    fi
+    if [ "${SSH_PORT}" != "22" ]; then known_name="[${SSH_HOST}]:${SSH_PORT}"; fi
+    echo "${known_name} ${host_key}" > "${KNOWN}"
 }
 
 # ---------- repository content ----------
@@ -412,6 +466,7 @@ cycle() {
 }
 
 # ---- start ----
+if [ -n "${CONFIG_ERROR}" ]; then config_failure "${CONFIG_ERROR}"; fi
 if [ "${AUTH}" = "ssh" ]; then
     setup_ssh
 elif [ -n "${REPO}" ]; then

@@ -1,10 +1,13 @@
 configuration:
   repository:
     name: Repository
-    description: Private GitHub repository, as USER/REPOSITORY (an https or git@ URL also works). Create it empty.
+    description: "Private repository, created empty. GitHub: USER/REPOSITORY. GitLab, Forgejo, Gitea and others: the SSH clone URL, e.g. git@gitlab.com:USER/REPOSITORY.git or ssh://git@git.example.com:2222/USER/REPOSITORY.git"
   auth:
     name: Authentication
-    description: github_app = approve a code once (no key or token to store; access renews by itself). ssh = classic deploy key shown in the log.
+    description: github_app = approve a code once (GitHub only; no key or token to store, access renews by itself). ssh = deploy key shown in the log, for any host.
+  ssh_host_key:
+    name: SSH host key
+    description: Public host key of a self-hosted server, e.g. ssh-ed25519 AAAA... Leave empty for github.com, gitlab.com and codeberg.org, whose keys are built in.
   github_app_client_id:
     name: GitHub App client ID
     description: Client ID of the GitHub App used for github_app authentication. The default is the public ESPHome Git Push app; install it on your repository first.

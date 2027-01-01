@@ -1,7 +1,8 @@
 # ESPHome Git Push for Home Assistant
 
 A Home Assistant app (add-on) that pushes the git history the **ESPHome Device
-Builder** already keeps in `/config/esphome` to a **private GitHub repository**, so
+Builder** already keeps in `/config/esphome` to a **private git repository** (GitHub by
+default; GitLab, Forgejo, Gitea and others over SSH), so
 your device configs survive the loss of the Home Assistant machine.
 
 - Immediate push after every save in the Device Builder.

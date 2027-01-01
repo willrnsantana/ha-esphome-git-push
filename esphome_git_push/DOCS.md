@@ -3,7 +3,8 @@
 Since 2026.6 the ESPHome Device Builder keeps a **local** git history of
 `/config/esphome` (one commit per save), but it never leaves Home Assistant: if the
 machine dies, the history dies with it. This app pushes that history to a
-**private** GitHub repository, and brings it back on a fresh install.
+**private** git repository (GitHub by default; GitLab, Forgejo, Gitea and others
+over SSH), and brings it back on a fresh install.
 
 ## What it does
 
@@ -42,12 +43,29 @@ Set `auth: ssh`, start the app and copy the `ssh-ed25519 ...` line from the log
 into the repository: **Settings > Deploy keys > Add deploy key**, tick
 **Allow write access**.
 
+### GitLab, Forgejo, Gitea and other hosts
+
+1. Create an **empty private** repository (no README).
+2. In the app **Configuration** tab:
+   - `auth`: `ssh`
+   - `repository`: the SSH clone URL, e.g. `git@gitlab.com:USER/REPOSITORY.git` or
+     `ssh://git@git.example.com:2222/USER/REPOSITORY.git`
+   - `ssh_host_key`: only for a self-hosted server (the keys of github.com,
+     gitlab.com and codeberg.org are built in). Read it with
+     `ssh-keyscan -t ed25519 git.example.com` (add `-p PORT` if it is not 22),
+     compare it with the key on the server, and paste the line.
+   - `secrets_password`: as above.
+3. Start the app. The first push fails because the key is not authorized yet: copy
+   the `ssh-ed25519 ...` public key from the log into the repository's deploy keys,
+   with write access, and restart the app.
+
 ## Disaster recovery
 
 On a new Home Assistant, before saving anything in the ESPHome Builder:
 
 1. Install ESPHome Device Builder and this app.
-2. Fill `repository` and `secrets_password`, start the app and approve the code.
+2. Fill `repository` and `secrets_password`, start the app and approve the code
+   (with `auth: ssh`, add the new deploy key and restart the app).
 3. The app sees the empty `/config/esphome`, restores all files with their history
    and decrypts `secrets.yaml`. A notification confirms how many files came back.
 

@@ -1,7 +1,7 @@
 name: ESPHome Git Push
-version: "1.1.1"
+version: "1.2.0"
 slug: esphome_git_push
-description: Pushes the ESPHome Device Builder git history (/config/esphome) to a private GitHub repository, with secrets.yaml encrypted, and restores it on an empty install.
+description: Pushes the ESPHome Device Builder git history (/config/esphome) to a private git repository (GitHub, GitLab, Forgejo, Gitea...), with secrets.yaml encrypted, and restores it on an empty install.
 url: https://github.com/willrnsantana/ha-esphome-git-push
 arch:
   - amd64
@@ -17,6 +17,7 @@ options:
   repository: ""
   branch: main
   auth: github_app
+  ssh_host_key: ""
   github_app_client_id: Iv23liKLQWIKK4ZMEqeJ
   secrets_password: ""
   restore_if_empty: true
@@ -33,6 +34,7 @@ schema:
   repository: str?
   branch: str
   auth: list(github_app|ssh)
+  ssh_host_key: str?
   github_app_client_id: str
   secrets_password: password?
   restore_if_empty: bool
