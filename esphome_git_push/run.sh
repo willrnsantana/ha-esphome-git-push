@@ -158,7 +158,8 @@ config_failure() {
     bashio::log.fatal "$1"
     persistent_notification "${NOTIF_ID}" "ESPHome Git Push: check the configuration" "$1"
     touch "${FAILING_FLAG}"
-    exit 1
+    # Exit 0: after an error exit the watchdog would restart the app in a loop.
+    exit 0
 }
 
 clear_failure() {
