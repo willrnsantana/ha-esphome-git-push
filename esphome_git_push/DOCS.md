@@ -55,10 +55,16 @@ follow step 3 below.
    - only for `other`: `ssh_host_key`, the public host key of the server. Turn on
      **Show unused optional configuration options** to see it. If you leave it empty,
      the app shows the key the server offers. Compare it with the key on the server,
-     paste it and start the app again.
+     paste it, save and restart the app.
 3. Start the app. A notification shows the public key of the app and where to add it.
    Add it as a deploy key **with write access**. The app notices within 30 seconds
    and starts pushing.
+
+### Recommended: notices on your phone
+
+Notices in Home Assistant are easy to miss. To also get them on your phone, turn on
+`notify_on_failure` and add your phone to `notify_services`, e.g.
+`notify.mobile_app_my_phone`. You get one message per problem, not one per attempt.
 
 ## Disaster recovery
 

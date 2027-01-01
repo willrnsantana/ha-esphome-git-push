@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0
+## 1.3.1
 
 - **Other git services**: new option `provider` with github (default), gitlab,
   codeberg and other. Other is for Forgejo, Gitea, a self-hosted GitLab or any
@@ -16,7 +16,8 @@
 - Errors of git and ssh are explained in plain words.
 - **No silent failures**: a notice when secrets.yaml cannot be encrypted or is left
   out, when changes cannot be recorded, when a restore cannot be checked and when
-  there is no version history. An empty `repository` now stops the app.
+  there is no version history. An empty or wrong
+  `repository` is reported, and the app waits until it is corrected.
 - After every push the app reads the repository back and only reports success if
   the commit is really there.
 

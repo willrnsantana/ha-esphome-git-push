@@ -1,5 +1,5 @@
 name: ESPHome Git Push
-version: "1.3.0"
+version: "1.3.1"
 slug: esphome_git_push
 description: Pushes the ESPHome Device Builder git history (/config/esphome) to a private git repository (GitHub, GitLab, Forgejo, Gitea...), with secrets.yaml encrypted, and restores it on an empty install.
 url: https://github.com/willrnsantana/ha-esphome-git-push

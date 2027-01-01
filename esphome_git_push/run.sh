@@ -215,12 +215,17 @@ clear_problem() {
     fi
 }
 
-# A setting that cannot work: say so and stop, nothing would be pushed.
+# A setting that cannot work. Do not exit: the watchdog restarts an app after any
+# stop, also a clean one. Stay up without doing anything until the user restarts the
+# app, and repeat the notice because Home Assistant forgets it when it restarts.
 config_failure() {
-    report_problem config "check the configuration" "$1"
-    bashio::log.fatal "The app stopped. Nothing is pushed until this is fixed and the app is started again."
-    # Exit 0: after an error exit the watchdog would restart the app in a loop.
-    exit 0
+    trap 'exit 0' TERM INT
+    while true; do
+        report_problem config "check the configuration" "$1"
+        bashio::log.fatal "Nothing is pushed until this is fixed. Correct the setting, save it and restart the app."
+        sleep 3600 &
+        wait $!
+    done
 }
 
 # Where to add the deploy key.
