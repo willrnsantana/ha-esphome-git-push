@@ -1,10 +1,16 @@
 configuration:
+  provider:
+    name: Git service
+    description: "Where the repository is. For your own Forgejo, Gitea or GitLab server, or any other service, choose other, and turn on 'Show unused optional configuration options' below to enter the server's SSH host key."
   repository:
     name: Repository
-    description: Private GitHub repository, as USER/REPOSITORY (an https or git@ URL also works). Create it empty.
+    description: "Private repository, created empty. For github, gitlab and codeberg: USER/REPOSITORY. For other: the SSH clone URL, e.g. ssh://git@git.example.com/USER/REPOSITORY.git"
+  ssh_host_key:
+    name: SSH host key (only for other)
+    description: "Public host key of your server, e.g. ssh-ed25519 AAAA... If it is missing, the app shows the key the server offers, for you to compare. Not needed for github, gitlab and codeberg."
   auth:
-    name: Authentication
-    description: github_app = approve a code once (no key or token to store; access renews by itself). ssh = classic deploy key shown in the log.
+    name: GitHub sign-in method
+    description: "Only for github. github_app (default) = approve a code once, no key to store. ssh = deploy key. The other services always use a deploy key, which the app shows when it starts."
   github_app_client_id:
     name: GitHub App client ID
     description: Client ID of the GitHub App used for github_app authentication. The default is the public ESPHome Git Push app; install it on your repository first.
