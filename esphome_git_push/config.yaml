@@ -1,5 +1,5 @@
 name: ESPHome Git Push
-version: "1.2.0"
+version: "1.3.0"
 slug: esphome_git_push
 description: Pushes the ESPHome Device Builder git history (/config/esphome) to a private git repository (GitHub, GitLab, Forgejo, Gitea...), with secrets.yaml encrypted, and restores it on an empty install.
 url: https://github.com/willrnsantana/ha-esphome-git-push
@@ -14,12 +14,10 @@ map:
   - type: homeassistant_config
     read_only: false
 options:
+  provider: github
   repository: ""
-  branch: main
-  auth: github_app
-  ssh_host_key: ""
-  github_app_client_id: Iv23liKLQWIKK4ZMEqeJ
   secrets_password: ""
+  branch: main
   restore_if_empty: true
   interval_minutes: 60
   push_retries: 3
@@ -28,15 +26,11 @@ options:
   notify_services: []
   failure_title: "ESPHome Git Push: push failed"
   failure_message: "The ESPHome YAML files were not pushed to {repository} after {attempts} attempts. Error: {error}"
-  approval_title: "ESPHome Git Push: approve GitHub access"
-  approval_message: "Open {url} and enter the code {code} to let ESPHome Git Push access {repository}. The code is valid for 15 minutes. First time? Install the GitHub App on the repository: {install_url}"
 schema:
+  provider: list(github|gitlab|codeberg|other)
   repository: str?
-  branch: str
-  auth: list(github_app|ssh)
-  ssh_host_key: str?
-  github_app_client_id: str
   secrets_password: password?
+  branch: str
   restore_if_empty: bool
   interval_minutes: int(10,1440)
   push_retries: int(0,10)
@@ -46,5 +40,9 @@ schema:
     - str
   failure_title: str
   failure_message: str
-  approval_title: str
-  approval_message: str
+  # Optional without a default: hidden until "Show unused optional configuration options" is on.
+  ssh_host_key: str?
+  auth: list(github_app|ssh)?
+  github_app_client_id: str?
+  approval_title: str?
+  approval_message: str?

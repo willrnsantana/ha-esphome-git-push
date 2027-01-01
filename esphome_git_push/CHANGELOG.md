@@ -1,14 +1,24 @@
 # Changelog
 
-## 1.2.0
+## 1.3.0
 
-- **Other git hosts with `auth: ssh`**: GitLab, Forgejo, Gitea and any other
-  server with SSH access. Set `repository` to the SSH clone URL. GitHub stays the
-  default and existing configurations keep working.
-- New option `ssh_host_key` for self-hosted servers. The keys of github.com,
-  gitlab.com and codeberg.org are built in. An unknown host is never trusted on
-  first use: without its key the app stops and says so.
-- A `repository` and `auth` that cannot work together are reported on start.
+- **Other git services**: new option `provider` with github (default), gitlab,
+  codeberg and other. Other is for Forgejo, Gitea, a self-hosted GitLab or any
+  server with SSH access. Existing GitHub configurations need no changes.
+- `repository` is checked against `provider`, and the message says what to change.
+- Only what is needed is asked: the host keys of github.com, gitlab.com and
+  codeberg.org are built in, and the GitHub-only and server-only options are
+  hidden until "Show unused optional configuration options" is on. Without the
+  `ssh_host_key` of your own server, the app shows the key it offers. An unknown
+  host is never trusted on first use.
+- With a deploy key, the app checks the access on start, shows the key and where
+  to add it, and continues by itself once it is added. No restart needed.
+- Errors of git and ssh are explained in plain words.
+- **No silent failures**: a notice when secrets.yaml cannot be encrypted or is left
+  out, when changes cannot be recorded, when a restore cannot be checked and when
+  there is no version history. An empty `repository` now stops the app.
+- After every push the app reads the repository back and only reports success if
+  the commit is really there.
 
 ## 1.1.1
 
